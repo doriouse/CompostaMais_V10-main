@@ -1,0 +1,42 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function usuarioLogado(uid) {
+      return request.auth != null && request.auth.uid == uid;
+    }
+
+    // Perfil e progresso: somente o próprio usuário.
+    match /usuarios/{userId} {
+      allow read, create, update, delete: if usuarioLogado(userId);
+
+      // Diário: somente o próprio usuário, uma página por dia.
+      match /diario/{dia} {
+        allow read, write: if usuarioLogado(userId);
+      }
+    }
+
+    // Blog público: qualquer pessoa lê; só o autor cria, edita e exclui o próprio post.
+    match /blog/{postId} {
+      allow read: if true;
+
+      allow create: if request.auth != null
+        && request.resource.data.autorId == request.auth.uid
+        && request.resource.data.titulo is string
+        && request.resource.data.titulo.size() >= 3
+        && request.resource.data.titulo.size() <= 120
+        && request.resource.data.texto is string
+        && request.resource.data.texto.size() >= 20
+        && request.resource.data.texto.size() <= 6000;
+
+      allow update: if request.auth != null
+        && resource.data.autorId == request.auth.uid
+        && request.resource.data.autorId == request.auth.uid
+        && request.resource.data.texto.size() <= 6000
+        && request.resource.data.titulo.size() <= 120;
+
+      allow delete: if request.auth != null
+        && resource.data.autorId == request.auth.uid;
+    }
+  }
+}

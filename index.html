@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+
+    <title>Compostajá — Aprenda, simule e composte</title>
+    <meta name="theme-color" content="#477b35">
+    <meta
+        name="description"
+        content="Aprenda compostagem com guia interativo, simulador, quiz, diário e assistente de dúvidas."
+    >
+
+    <!-- Fonte acessível, com letras fáceis de distinguir. -->
+    <link
+        rel="stylesheet"
+        href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&display=swap"
+    >
+
+    <!-- Estilos visuais do site. -->
+    <link rel="stylesheet" href="css/style.css">
+    <link rel="stylesheet" href="css/recursos.css">
+    <link rel="stylesheet" href="css/carrossel.css">
+    <link rel="stylesheet" href="css/rodape.css">
+    <link rel="stylesheet" href="css/extras.css">
+</head>
+<body>
+    <!-- A barra de navegação é preenchida pelo JavaScript. -->
+    <nav aria-label="Menu principal">
+        <img
+            class="brand-logo"
+            src="assets/images/compostaja-logo.png"
+            alt="Logo Compostajá"
+        >
+        <b class="brand-name">Compostajá</b>
+    </nav>
+
+    <!-- O conteúdo de cada página aparece dentro deste elemento. -->
+    <main id="app" tabindex="-1"></main>
+
+    <!-- Bibliotecas do Firebase usadas para login e banco de dados. -->
+    <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>
+
+    <!-- Configuração e lógica principal do projeto. -->
+    <script src="js/firebase.js"></script>
+    <!-- Módulos das páginas: carregam antes do main.js, que os usa ao navegar. -->
+    <script src="js/armazenamento-local.js" defer></script>
+    <script src="js/conquistas.js" defer></script>
+    <script src="js/leitor.js" defer></script>
+    <script src="js/chatbot.js" defer></script>
+    <script src="js/paginas.js" defer></script>
+    <script src="js/diario.js" defer></script>
+    <script src="js/blog.js" defer></script>
+    <script src="js/aulas.js" defer></script>
+    <script src="js/carrossel.js" defer></script>
+    <script src="js/main.js" defer></script>
+
+</body>
+</html>

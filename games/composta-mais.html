@@ -1,0 +1,266 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Composta+ | O jogo da compostagem</title>
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--soil:#2a1c14;--soil2:#3b2a1f;--leaf:#7ac74f;--bad:#e0553d;--quiz:#f2b632;--roll:#4fb0d6;--ink:#fbf3e4;--mut:#c9b79f;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+*{box-sizing:border-box}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+body{margin:0;background:var(--soil);color:var(--ink);font-family:"Fredoka",system-ui,sans-serif;min-height:100vh}
+main{max-width:940px;margin:0 auto;padding:14px}
+h1{font-size:clamp(28px,6vw,44px);margin:6px 0 2px;letter-spacing:.5px}
+h1 b{color:var(--leaf)}
+.sub{color:var(--mut);margin:0 0 14px}
+button{font:inherit;cursor:pointer;border:0;border-radius:14px;padding:12px 18px;font-weight:600;color:#1d1209;background:var(--leaf);box-shadow:0 4px 0 #3f7a22;transition:transform .08s}
+button:active{transform:translateY(3px);box-shadow:0 1px 0 #3f7a22}
+button:focus-visible{outline:3px solid #fff;outline-offset:2px}
+button.alt{background:var(--soil2);color:var(--ink);box-shadow:0 4px 0 #1a100a}
+button.on{background:var(--quiz);box-shadow:0 4px 0 #9a6f0b}
+button:disabled{opacity:.5;cursor:default}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin:10px 0}
+#setup{background:var(--soil2);border-radius:20px;padding:20px}
+#game{display:none}
+#start{display:flex;align-items:center;gap:10px;background:var(--soil2);border-radius:14px;padding:8px 12px;margin-bottom:8px;min-height:44px}
+.tks{display:flex;flex-wrap:wrap;gap:1px;justify-content:center}
+.tk{display:inline-flex;align-items:center;justify-content:center;width:18px;height:18px;border-radius:50%;font-size:11px;border:2px solid;background:#fff;line-height:1}
+#start .tk{width:26px;height:26px;font-size:16px}
+#board{display:grid;grid-template-columns:repeat(9,1fr);gap:4px}
+.t{aspect-ratio:1;border-radius:10px;position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;color:#1d1209;font-weight:600;overflow:hidden}
+.t small{position:absolute;top:2px;left:4px;font-size:10px;opacity:.7}
+.t .ic{font-size:clamp(12px,3.4vw,24px);line-height:1}
+.t .tks{position:absolute;bottom:1px;left:0;right:0}
+.t.G{background:var(--leaf)}.t.B{background:var(--bad)}.t.Q{background:var(--quiz)}.t.R{background:var(--roll)}.t.F{background:#fff;grid-column:auto}.t.N{background:#55402f;color:var(--mut)}
+.t.cur{outline:3px solid #fff}
+@media(max-width:520px){.tk{width:12px;height:12px;font-size:8px;border-width:1px}.t small{font-size:8px}}
+#panel{display:flex;gap:14px;flex-wrap:wrap;margin-top:14px;align-items:flex-start}
+#dicebox{background:var(--soil2);border-radius:20px;padding:16px;text-align:center;flex:1 1 220px}
+#die{font-size:84px;line-height:1;margin:4px 0}
+#die.roll{animation:sh .25s infinite}
+@keyframes sh{50%{transform:rotate(14deg) scale(1.1)}}
+#status{min-height:44px;margin:0 0 8px}
+#plist{flex:2 1 280px;display:grid;gap:8px}
+.pl{display:flex;align-items:center;gap:10px;background:var(--soil2);border-radius:14px;padding:8px 12px;border:3px solid transparent}
+.pl.act{border-color:#fff}
+.pl .tk{width:30px;height:30px;font-size:18px}
+.bar{flex:1;height:10px;background:#1a100a;border-radius:6px;overflow:hidden}
+.bar i{display:block;height:100%;background:var(--leaf);transition:width .3s}
+#modal{position:fixed;inset:0;background:rgba(10,5,2,.75);display:flex;align-items:center;justify-content:center;padding:16px;z-index:5}
+#modal[hidden]{display:none}
+.card{background:var(--soil2);border-radius:22px;padding:22px;max-width:440px;width:100%;text-align:center;border-top:8px solid var(--leaf)}
+.card.B{border-color:var(--bad)}.card.Q{border-color:var(--quiz)}.card.R{border-color:var(--roll)}
+.card .big{font-size:48px}
+.card h2{margin:4px 0 8px;font-size:22px}
+.chip{display:inline-block;padding:4px 14px;border-radius:20px;font-weight:700;margin:6px 0;color:#1d1209}
+.learn{background:#1d1209;border-radius:12px;padding:10px 12px;margin:10px 0;text-align:left;color:var(--mut);font-size:15px}
+.learn b{color:var(--leaf)}
+.card button{display:block;width:100%;margin-top:8px}
+ol{text-align:left;padding-left:22px;margin:6px 0}
+.tips{max-height:200px;overflow:auto;font-size:14px;color:var(--mut)}
+</style>
+</head>
+<body>
+<main>
+<h1>Composta<b>+</b></h1>
+<p class="sub">45 dias para transformar restos em húmus. Acerte na pilha e avance, erre e volte!</p>
+
+<section id="setup">
+  <b>Modo de jogo</b>
+  <div class="row"><button id="m1" class="on">1 jogador vs máquinas</button><button id="m2" class="alt">2 a 5 jogadores</button></div>
+  <b id="clab">Máquinas</b>
+  <div class="row"><button class="alt" id="minus" aria-label="menos">−</button><span id="cnt" style="font-size:28px;min-width:30px;text-align:center">2</span><button class="alt" id="plus" aria-label="mais">+</button></div>
+  <button id="go" style="width:100%;margin-top:10px;font-size:20px">Começar a compostar 🌱</button>
+</section>
+
+<section id="game">
+  <div id="start"><span>🌱 Dia 0</span><div class="tks" id="startTks"></div></div>
+  <div id="board"></div>
+  <div id="panel">
+    <div id="dicebox">
+      <p id="status"></p>
+      <div id="die">🎲</div>
+      <button id="roll">Jogar dado</button>
+    </div>
+    <div id="plist"></div>
+  </div>
+</section>
+</main>
+<div id="modal" hidden></div>
+
+<script>
+const GOOD=[
+"Misturou folhas secas (marrom) com restos de frutas (verde)!|A mistura ideal tem mais material marrom (carbono) que verde (nitrogênio).",
+"Picou os restos em pedaços pequenos.|Quanto menor o pedaço, mais área para os microrganismos trabalharem.",
+"Revirou a pilha para oxigenar.|Os decompositores precisam de ar. Sem oxigênio, o cheiro fica ruim.",
+"Regou até ficar úmida como esponja torcida.|Umidade ideal: nem seca, nem encharcada.",
+"Adicionou borra de café e cascas de ovo trituradas.|Café traz nitrogênio e a casca de ovo traz cálcio.",
+"Cobriu os restos frescos com folhas secas.|A cobertura seca evita cheiro e moscas.",
+"Colocou minhocas californianas na minhocário.|Minhocas aceleram a decomposição e geram húmus de alta qualidade.",
+"Mediu 55 °C no meio da pilha!|A fase quente (40–65 °C) elimina patógenos e sementes de ervas daninhas.",
+"Usou caixa com furos e tampa.|Ventilação mais proteção da chuva mantêm o equilíbrio.",
+"Diluiu o chorume 1:10 em água.|Diluído, o chorume vira adubo líquido rico em nutrientes.",
+"Adicionou serragem e poda triturada.|Galhos e serragem são fontes de carbono e deixam a pilha arejada.",
+"Deixou a composteira em sombra parcial.|Sol forte resseca, chuva demais encharca.",
+"Adicionou cascas de legumes e frutas.|Restos de cozinha vegetais são ótimo material verde.",
+"Colocou filtro de café e saquinhos de chá.|Papel sem plástico e borra de chá são compostáveis.",
+"Montou camadas alternadas de verde e marrom.|Camadas facilitam a aeração e o equilíbrio.",
+"Ensinou um vizinho a compostar.|Cerca de metade do lixo doméstico é orgânico e pode virar adubo.",
+"Peneirou o composto maduro: cheiro de terra!|Composto pronto não tem cheiro ruim nem restos reconhecíveis.",
+"Aplicou o composto na horta.|Composto devolve nutrientes ao solo e reduz adubo químico.",
+"Anotou datas e temperatura num diário.|Monitorar a pilha ajuda a corrigir problemas cedo."];
+const BAD=[
+"Jogou carne e ossos na pilha.|Carnes atraem ratos e geram mau cheiro. Evite na composteira doméstica.",
+"Colocou queijo e laticínios.|Laticínios apodrecem rápido, fedem e atraem pragas.",
+"Despejou óleo e frituras.|Gordura forma uma capa que bloqueia o ar e atrasa a decomposição.",
+"Só colocou restos verdes, sem folhas secas.|Excesso de nitrogênio causa cheiro de podre e chorume. Falta carbono!",
+"Deixou a pilha encharcar na chuva.|Água demais expulsa o ar e cria condições sem oxigênio (anaeróbias).",
+"Esqueceu de revirar por semanas.|Sem oxigênio a decomposição fica lenta e fedida.",
+"Jogou fezes de cães e gatos.|Podem ter parasitas e patógenos que sobrevivem ao processo doméstico.",
+"Colocou planta doente com sementes de erva daninha.|Pragas e sementes podem sobreviver se a pilha não esquentar.",
+"Misturou papel brilhante, plástico e adesivo de fruta.|Plásticos e tintas não se degradam e contaminam o composto.",
+"A pilha ressecou totalmente.|Sem umidade, os microrganismos param de trabalhar.",
+"Pôs cinzas de churrasco com carvão.|Carvão industrial e cinzas em excesso podem trazer contaminantes.",
+"Encheu a minhocário de cascas de laranja.|Muito cítrico deixa o meio ácido e incomoda as minhocas.",
+"Deixou restos frescos expostos.|Comida descoberta atrai moscas, formigas e ratos."];
+const QUIZ=[
+["O que causa mau cheiro na composteira?",["Falta de oxigênio e excesso de umidade","Excesso de folhas secas","Pouco sol"],0,"Sem ar e com muita água, surgem microrganismos que fedem."],
+["Qual destes é material marrom (carbono)?",["Casca de banana","Folhas secas","Borra de café fresca"],1,"Folhas secas, serragem e papelão são ricos em carbono."],
+["Qual a temperatura da fase quente da compostagem?",["20 °C","40 a 65 °C","90 °C"],1,"O calor vem da atividade dos microrganismos e higieniza o material."],
+["O que NÃO deve ir na composteira doméstica?",["Casca de ovo","Carne","Folha de alface"],1,"Carnes atraem pragas e cheiram mal."],
+["Qual a umidade ideal da pilha?",["Seca como poeira","Úmida como esponja torcida","Cheia de poças"],1,"Teste: aperte um punhado. Deve soltar só uma gota."],
+["Por que revirar a pilha?",["Para oxigenar","Para esfriar","Para enfeitar"],0,"Oxigênio mantém os decompositores aeróbios ativos."],
+["Como se chama o produto final da compostagem?",["Chorume","Húmus ou composto","Biogás"],1,"É um adubo escuro e com cheiro de terra."],
+["Quanto do lixo doméstico pode ser compostado?",["Cerca de 10%","Cerca de metade","Quase 90%"],1,"Restos de comida e jardim são perto de metade do lixo da casa."]];
+const REROLL=[
+"Choveu na medida certa! Jogue de novo.|Chuva leve ajuda, mas cubra a pilha para não encharcar.",
+"Festa das minhocas! Jogue de novo.|Minhocas comem metade do próprio peso por dia.",
+"O vizinho doou folhas secas. Jogue de novo.|Folhas secas são o melhor aliado contra o cheiro.",
+"Chegaram decompositores naturais! Jogue de novo.|Bactérias e fungos fazem a maior parte do trabalho."];
+const MAP="GNBGQNGNQBNRNGNBNNQNGNBNGGRNBNQNGNBGGNQNBRNG";
+const ICON={N:"·",G:"🌿",B:"🤢",Q:"❓",R:"🎲",F:"🌻"};
+const EMO=["🪱","🍌","🍄","🐛","🍂"],COL=["#e86f9a","#f0c93a","#c58bf0","#5ed1b0","#f08a3c"];
+const BOTN=["Minhoca Bot","Fungo Bot","Besouro Bot","Folha Bot"];
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+const $=id=>document.getElementById(id);
+const sh=a=>{a=[...a];for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a};
+let mode=1,cnt=2,players=[],tiles=[],els=[],cur=0,learned=new Set();
+
+function sync(){ $("clab").textContent=mode==1?"Máquinas adversárias":"Jogadores"; $("cnt").textContent=cnt;
+ $("m1").className=mode==1?"on":"alt"; $("m2").className=mode==2?"on":"alt"; }
+$("m1").onclick=()=>{mode=1;cnt=Math.min(cnt,4);sync()};
+$("m2").onclick=()=>{mode=2;cnt=Math.max(cnt,2);sync()};
+$("minus").onclick=()=>{cnt=Math.max(mode==1?1:2,cnt-1);sync()};
+$("plus").onclick=()=>{cnt=Math.min(mode==1?4:5,cnt+1);sync()};
+sync();
+
+$("go").onclick=()=>{
+ players=[];
+ if(mode==1){players.push({name:"Você"});for(let i=0;i<cnt;i++)players.push({name:BOTN[i],bot:true})}
+ else for(let i=0;i<cnt;i++)players.push({name:"Jogador "+(i+1)});
+ players.forEach((p,i)=>{p.emo=EMO[i];p.col=COL[i];p.pos=0});
+ const g=sh(GOOD),b=sh(BAD),q=sh(QUIZ),r=sh(REROLL);let gi=0,bi=0,qi=0,ri=0;
+ tiles=[null];
+ for(const c of MAP){
+  if(c=="G")tiles.push({t:"G",ev:g[gi],d:[2,3,4,3,2][gi++%5]});
+  else if(c=="B")tiles.push({t:"B",ev:b[bi],d:-[2,3,4,3][bi++%4]});
+  else if(c=="Q")tiles.push({t:"Q",q:q[qi++]});
+  else if(c=="N")tiles.push({t:"N"});
+  else tiles.push({t:"R",ev:r[ri++]});
+ }
+ tiles.push({t:"F"});
+ learned=new Set();cur=0;
+ $("setup").style.display="none";$("game").style.display="block";
+ build();loop();
+};
+
+function build(){
+ const bd=$("board");bd.innerHTML="";els=[null];
+ for(let i=1;i<=45;i++){
+  const row=Math.floor((i-1)/9),c=(i-1)%9,col=row%2?8-c:c;
+  const e=document.createElement("div");e.className="t "+tiles[i].t;
+  e.style.gridRow=row+1;e.style.gridColumn=col+1;
+  e.innerHTML=`<small>${i}</small><span class="ic">${ICON[tiles[i].t]}</span><div class="tks"></div>`;
+  bd.appendChild(e);els.push(e);
+ }
+ draw();
+}
+function draw(){
+ document.querySelectorAll(".tk").forEach(x=>x.remove());
+ players.forEach(p=>{
+  const host=p.pos==0?$("startTks"):els[Math.min(p.pos,45)].querySelector(".tks");
+  host.appendChild(tok(p));
+ });
+ $("plist").innerHTML=players.map((p,i)=>`<div class="pl ${i==cur?"act":""}"><span class="tk" style="border-color:${p.col}">${p.emo}</span><b style="min-width:110px">${p.name}</b><div class="bar"><i style="width:${Math.min(p.pos,45)/45*100}%"></i></div><span>dia ${p.pos}</span></div>`).join("");
+ els.forEach((e,i)=>e&&e.classList.toggle("cur",i==players[cur].pos&&i>0));
+}
+function tok(p){const s=document.createElement("span");s.className="tk";s.style.borderColor=p.col;s.textContent=p.emo;return s}
+
+function card(o){return new Promise(res=>{
+ const m=$("modal");
+ const btns=(o.btns||["Continuar"]).map((b,i)=>`<button data-i="${i}" class="${o.btns?"alt":""}">${b}</button>`).join("");
+ m.innerHTML=`<div class="card ${o.t||""}"><div class="big">${o.ic||""}</div><h2>${o.title||""}</h2><p>${o.text||""}</p>${o.chip?`<span class="chip" style="background:${o.chipc}">${o.chip}</span>`:""}${o.learn?`<div class="learn"><b>Você aprendeu:</b> ${o.learn}</div>`:""}${o.body||""}${o.auto?"":btns}</div>`;
+ m.hidden=false;
+ const done=v=>{m.hidden=true;res(v)};
+ m.querySelectorAll("button").forEach(b=>b.onclick=()=>done(+b.dataset.i));
+ if(o.auto)setTimeout(()=>done(o.autoVal),o.auto);
+ else if(!o.btns)m.querySelector("button").focus();
+})}
+
+async function rollDie(p){
+ const b=$("roll");
+ if(p.bot){b.disabled=true;await sleep(700)}
+ else{b.disabled=false;await new Promise(r=>b.onclick=r);b.disabled=true}
+ $("die").classList.add("roll");
+ for(let i=0;i<8;i++){$("die").textContent="⚀⚁⚂⚃⚄⚅"[Math.random()*6|0];await sleep(80)}
+ const n=1+(Math.random()*6|0);$("die").textContent="⚀⚁⚂⚃⚄⚅"[n-1];$("die").classList.remove("roll");
+ await sleep(250);return n;
+}
+async function walk(p,to){
+ const dir=to>p.pos?1:-1;
+ while(p.pos!=to){p.pos+=dir;draw();await sleep(190)}
+}
+async function loop(){
+ while(true){
+  const p=players[cur];draw();
+  $("status").innerHTML=`<b>${p.emo} Vez de ${p.name}</b>`+(p.bot?"<br>(a máquina está jogando)":"");
+  const n=await rollDie(p);
+  await walk(p,Math.min(45,p.pos+n));
+  if(p.pos>=45){await end(p);return}
+  const t=tiles[p.pos];let again=false;
+  const a=p.bot?2600:0;
+  if(t.t=="N"){
+   $("status").innerHTML=`<b>${p.emo} ${p.name}</b><br>Dia tranquilo: a pilha trabalha sozinha 🍂`;
+   await sleep(p.bot?700:900);
+  }else if(t.t=="G"||t.t=="B"){
+   const [tx,ln]=t.ev.split("|");learned.add(ln);
+   const good=t.t=="G";
+   await card({t:t.t,ic:good?"🌿":"🤢",title:p.name+" - dia "+p.pos,text:tx,chip:good?`Avance ${t.d} dias`:`Volte ${-t.d} dias`,chipc:good?"var(--leaf)":"var(--bad)",learn:ln,auto:a,autoVal:0});
+   await walk(p,Math.max(0,Math.min(45,p.pos+t.d)));
+  }else if(t.t=="R"){
+   const [tx,ln]=t.ev.split("|");learned.add(ln);
+   await card({t:"R",ic:"🎲",title:"Jogue de novo!",text:tx,learn:ln,auto:a,autoVal:0});again=true;
+  }else if(t.t=="Q"){
+   const [q,o,ok,ex]=t.q;let pick;
+   if(p.bot)pick=Math.random()<.6?ok:(ok+1)%3;
+   else pick=await card({t:"Q",ic:"❓",title:"Desafio da composteira",text:q,btns:o});
+   const hit=pick==ok;learned.add(ex);
+   await card({t:hit?"G":"B",ic:hit?"🎉":"😅",title:hit?"Acertou!":"Quase!",text:(p.bot?`${p.name} respondeu: ${o[pick]}.<br>`:"")+`Resposta certa: <b>${o[ok]}</b>`,chip:hit?"Avance 3 dias":"Volte 1 dia",chipc:hit?"var(--leaf)":"var(--bad)",learn:ex,auto:p.bot?2600:0,autoVal:0});
+   await walk(p,Math.max(0,p.pos+(hit?3:-1)));
+   if(p.pos>=45){await end(p);return}
+  }
+  if(p.pos>=45){await end(p);return}
+  if(!again)cur=(cur+1)%players.length;
+ }
+}
+async function end(p){
+ draw();
+ const rank=[...players].sort((a,b)=>b.pos-a.pos);
+ const tips=[...learned].map(x=>`<li>${x}</li>`).join("");
+ await card({t:"G",ic:"🌻",title:p.name+" colheu o húmus!",text:"Compostagem concluída no dia 45.",body:`<ol>${rank.map(r=>`<li>${r.emo} ${r.name} (dia ${Math.min(r.pos,45)})</li>`).join("")}</ol><div class="learn"><b>Lições da partida (${learned.size}):</b><ul class="tips">${tips}</ul></div>`,btns:["Jogar de novo"]});
+ location.reload();
+}
+</script>
+</body>
+</html>

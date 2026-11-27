@@ -1,0 +1,162 @@
+<!doctype html>
+<html lang="pt-BR"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Compost vs Zombies</title>
+<style>
+:root{box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);--ink:#f4f1de;--pan:#2b3a26;--ok:#8ac926;--warn:#ffca3a;--bad:#ff595e}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+html,body{height:100%;margin:0;background:#1d2a1a;color:var(--ink);font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;overflow:hidden;-webkit-user-select:none;user-select:none}
+#app{height:100%;display:flex;flex-direction:column}
+#stage{position:relative;flex:1;min-height:0;overflow:hidden}
+#cv{width:100%;height:100%;display:block;touch-action:none}
+#top{position:absolute;left:8px;right:8px;top:8px;display:flex;gap:8px;align-items:center;pointer-events:none}
+#hum{background:#000a;border-radius:12px;padding:6px 12px;font-weight:800;font-size:16px}
+#wave{flex:1;height:12px;background:#0008;border-radius:8px;overflow:hidden}#wb{display:block;height:100%;width:0;background:#ff595e;transition:.3s}
+#fall{position:absolute;inset:0;pointer-events:none;overflow:hidden}
+.sc{position:absolute;top:-50px;font-size:38px;pointer-events:auto;animation:fall 7s linear forwards;filter:drop-shadow(0 2px 3px #0008)}
+@keyframes fall{to{transform:translateY(110vh)}}
+#toast{position:absolute;left:8px;right:8px;bottom:8px;padding:10px 12px;border-radius:14px;font-size:14px;font-weight:600;line-height:1.3;opacity:0;transition:.25s;pointer-events:none;color:#101a0c}
+#toast.on{opacity:1}#toast.ok{background:var(--ok)}#toast.warn{background:var(--warn)}#toast.bad{background:var(--bad);color:#fff}#toast.info{background:#cfe8ff}
+#dock{background:var(--pan);padding:8px;display:grid;grid-template-columns:repeat(4,1fr);gap:6px;border-top:3px solid #4b6b3a}
+.pc{border:3px solid transparent;border-radius:12px;background:#3d5233;color:var(--ink);padding:5px 2px;font-size:11px;display:grid;justify-items:center;gap:1px;font-weight:700}
+.pc span{font-size:28px;line-height:1}.pc.sel{border-color:#ffca3a}.pc.off{opacity:.45}
+#modal{position:absolute;inset:0;background:#000c;display:none;align-items:center;justify-content:center;padding:14px;z-index:5}
+#modal.on{display:flex}
+.box{background:#2b3a26;border-radius:18px;padding:16px;max-width:520px;width:100%;max-height:100%;overflow:auto;border:3px solid #8ac926;box-sizing:border-box}
+.box h2{margin:0 0 6px;font-size:21px}.box p,.box li{font-size:14px;line-height:1.4}.box p{margin:6px 0 10px}
+.btn{border:0;border-radius:12px;padding:12px 18px;background:#8ac926;color:#142010;font-weight:800;font-size:15px;margin:3px 3px 0 0}
+.b2{background:#4cc9f0}.b3{background:#ff9f1c}
+.info{font-size:12px;background:#0004;border-radius:10px;padding:8px;margin:8px 0}
+.fact{margin:2px 0}
+</style></head><body>
+<div id="app"><div id="stage"><canvas id="cv"></canvas>
+<div id="top"><span id="hum">🌱 100</span><div id="wave"><i id="wb"></i></div></div>
+<div id="fall"></div><div id="toast"></div><div id="modal"></div></div>
+<div id="dock"></div></div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+const $=id=>document.getElementById(id),rnd=(a,b)=>a+Math.random()*(b-a),cl=(v,a,b)=>Math.max(a,Math.min(b,v));
+const CS=1.4,COLS=9,ROWS=5,X0=-(COLS-1)/2*CS,Z0=-(ROWS-1)/2*CS,cx=c=>X0+c*CS,cz=r=>Z0+r*CS;
+const PL={comp:{e:"🪱",n:"Composteira",cost:50,hp:100,cd:5},feijao:{e:"🫛",n:"Feijão",cost:100,hp:100,cd:4},tomate:{e:"🍅",n:"Tomate-bomba",cost:150,hp:50,cd:12},abob:{e:"🎃",n:"Abóbora",cost:50,hp:700,cd:10}};
+const ZT={plastico:{hp:100,sp:.4},lata:{hp:260,sp:.34},oleo:{hp:90,sp:.75}};
+const GOOD=["🍌","🍂","☕","🥚","🍎"],BAD=[["🍖","Carne apodrece e atrai pragas!"],["🛍️","Plástico não vira composto!"],["🛢️","Óleo sufoca a composteira!"]];
+const CASES=[
+["Dona Lúcia, 62","Preciso renovar a receita da minha pressão.",["Toma losartana há anos","Pressão controlada, sem sintomas"],"UBS","Acompanhamento de doença crônica e renovação de receita são missão da UBS."],
+["Seu Jorge, 58","Dor forte no peito!",["Começou há 20 minutos","Irradia para o braço esquerdo","Suor frio e enjoo"],"UPA","Sinais de possível infarto: urgência. UPA já, ou ligue 192 (SAMU)."],
+["Bia, 8","Está com tosse e nariz escorrendo.",["Há 2 dias, febre de 37,8 °C","Brinca e come normalmente"],"UBS","Quadro gripal leve, sem sinais de gravidade: a UBS avalia e orienta."],
+["Carlos, 30","Caí da moto e meu braço ficou torto.",["Deformidade visível","Dor intensa, não consegue mexer"],"UPA","Suspeita de fratura precisa de avaliação e raio-X de urgência."],
+["Marina, 26","Quero fazer meu pré-natal.",["Grávida de 20 semanas","Sem queixas, consulta de rotina"],"UBS","O pré-natal de rotina é acompanhado na UBS."],
+["Tio Zé, 70","Meu rosto entortou e a fala enrolou.",["Fraqueza no braço direito","Começou há 30 minutos"],"UPA","Sinais de AVC: cada minuto conta! UPA imediatamente ou 192."],
+["Pedro, 5","A vacina dele está atrasada.",["Cartão de vacina em mãos","Criança saudável"],"UBS","Vacinação é feita na UBS."],
+["Ana, 35","Me cortei fundo na mão cozinhando.",["Sangramento não para","Já fez 10 min de pressão com pano limpo"],"UPA","Corte profundo com sangramento persistente é urgência (pode precisar de pontos)."],
+["Rafa, 19","Não consigo respirar direito!",["Crise de asma","Lábios arroxeados","A bombinha não resolveu"],"UPA","Falta de ar intensa é urgência: UPA ou 192."],
+["Joana, 45","Estou com dor de cabeça há alguns dias.",["Dor leve, sem febre","Sem vômitos, sem tontura nem fraqueza"],"UBS","Sem sinais de alarme, a UBS faz a avaliação inicial. Se piorar, vá à UPA."]
+];
+/* ---- 3D ---- */
+const R=new THREE.WebGLRenderer({canvas:$("cv"),antialias:true});R.setPixelRatio(Math.min(devicePixelRatio,2));
+const sc=new THREE.Scene();sc.background=new THREE.Color(0x8fd3ff);
+const cam=new THREE.PerspectiveCamera(40,1,.1,100);
+sc.add(new THREE.HemisphereLight(0xffffff,0x6a994e,.95));const sun=new THREE.DirectionalLight(0xffffff,.8);sun.position.set(4,9,5);sc.add(sun);
+const M=(c,o)=>new THREE.MeshLambertMaterial(Object.assign({color:c,flatShading:true},o));
+const bx=(w,h,d,c,x,y,z,p)=>{const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),M(c));m.position.set(x,y,z);p.add(m);return m};
+const sp=(r,c,x,y,z,p,o)=>{const m=new THREE.Mesh(new THREE.SphereGeometry(r,10,8),M(c,o));m.position.set(x,y,z);p.add(m);return m};
+const base=new THREE.Mesh(new THREE.BoxGeometry(COLS*CS+1,.3,ROWS*CS+.6),M(0x5a3d22));base.position.y=-.2;sc.add(base);
+for(let r=0;r<ROWS;r++)for(let c=0;c<COLS;c++){const t=new THREE.Mesh(new THREE.BoxGeometry(CS-.04,.1,CS-.04),M((r+c)%2?0x6bbf4a:0x7ed05a));t.position.set(cx(c),-.04,cz(r));sc.add(t)}
+const house=new THREE.Group();bx(1.6,1.8,ROWS*CS,0xe9d8a6,0,.9,0,house);house.position.x=X0-1.6;sc.add(house);
+function resize(){const s=$("stage"),w=s.clientWidth,h=s.clientHeight;R.setSize(w,h,false);cam.aspect=w/h;cam.updateProjectionMatrix();
+ const d=Math.max(11,(COLS*CS/2+1.5)/(Math.tan(cam.fov*Math.PI/360)*cam.aspect));cam.position.set(0,d*.82,d*.62);cam.lookAt(0,0,.3)}
+addEventListener("resize",resize);
+function mkPlant(k){const g=new THREE.Group();
+ if(k==="comp"){bx(.9,.6,.9,0x7a5230,0,.3,0,g);bx(1,.1,1,0x5a3d22,0,.62,0,g);sp(.22,0x4caf50,0,.8,0,g);sp(.12,0xff8fa3,.25,.7,.2,g)}
+ else if(k==="feijao"){const s=new THREE.Mesh(new THREE.CylinderGeometry(.08,.1,.7,6),M(0x2d8a3e));s.position.y=.35;g.add(s);sp(.32,0x4caf50,0,.85,0,g);const m=new THREE.Mesh(new THREE.CylinderGeometry(.1,.12,.35,8),M(0x2d8a3e));m.rotation.z=Math.PI/2;m.position.set(.36,.85,0);g.add(m);sp(.07,0x111111,.1,.98,.2,g);sp(.07,0x111111,.1,.98,-.2,g)}
+ else if(k==="tomate"){sp(.42,0xe63946,0,.42,0,g);const c=new THREE.Mesh(new THREE.ConeGeometry(.2,.2,6),M(0x2d8a3e));c.position.y=.86;g.add(c)}
+ else{const o=sp(.5,0xff8c1a,0,.4,0,g);o.scale.y=.8;bx(.1,.2,.1,0x2d8a3e,0,.85,0,g);sp(.07,0x111111,-.2,.5,.42,g);sp(.07,0x111111,.2,.5,.42,g)}
+ return g}
+function mkZombie(k){const g=new THREE.Group(),col={plastico:0x4a90d9,lata:0x777777,oleo:0x2a2a2a}[k],sk=0x7fb069;
+ bx(.5,.7,.3,col,0,.75,0,g);bx(.42,.42,.42,sk,0,1.35,0,g);bx(.05,.1,.1,0xffffff,-.22,1.38,.1,g);bx(.05,.1,.1,0xffffff,-.22,1.38,-.1,g);
+ const la=bx(.7,.14,.14,sk,-.4,1,.22,g),ra=bx(.7,.14,.14,sk,-.4,1,-.22,g),l1=bx(.16,.45,.16,0x333333,0,.22,.1,g),l2=bx(.16,.45,.16,0x333333,0,.22,-.1,g);
+ if(k==="plastico")sp(.3,0xffffff,0,1.65,0,g,{transparent:true,opacity:.7});
+ else if(k==="lata"){const c=new THREE.Mesh(new THREE.CylinderGeometry(.24,.2,.4,10),M(0xc0c0c0));c.position.y=1.7;g.add(c)}
+ else{const c=new THREE.Mesh(new THREE.CylinderGeometry(.18,.28,.25,8),M(0x111111));c.position.y=1.65;g.add(c)}
+ g.userData={la,ra,l1,l2};return g}
+/* ---- estado ---- */
+let G=null,sel="comp";
+const fx=[];
+function newGame(){
+ if(G){[...G.pl,...G.zs,...G.pj].forEach(o=>sc.remove(o.m))}
+ G={hum:100,t:0,pl:[],zs:[],pj:[],cd:{comp:0,feijao:0,tomate:0,abob:0},plan:[],spawned:0,kills:0,total:16,scrapT:2,run:true,grid:{}};
+ for(let i=0;i<G.total;i++)G.plan.push({t:12+i*5.2-(i>9?i*.6:0),k:i%5===4?"lata":i%4===3?"oleo":"plastico"});
+ $("fall").innerHTML="";ui();toast("Colete restos orgânicos que caem (🍌🍂☕) para fazer húmus e plante suas defesas! Cuidado com o lixo errado.","info")}
+let tt;function toast(m,k){const e=$("toast");e.textContent=m;e.className="on "+k;clearTimeout(tt);tt=setTimeout(()=>e.className="",4500)}
+const dock=$("dock");
+Object.keys(PL).forEach(k=>{const b=document.createElement("button");b.className="pc";b.id="c_"+k;b.innerHTML=`<span>${PL[k].e}</span>${PL[k].n}<small id="s_${k}">🌱${PL[k].cost}</small>`;b.onclick=()=>{sel=k;ui()};dock.appendChild(b)});
+function ui(){if(!G)return;$("hum").textContent="🌱 "+Math.floor(G.hum);$("wb").style.width=(G.kills/G.total*100)+"%";
+ for(const k in PL){const b=$("c_"+k);b.classList.toggle("sel",sel===k);b.classList.toggle("off",G.hum<PL[k].cost||G.cd[k]>0);$("s_"+k).textContent=G.cd[k]>0?Math.ceil(G.cd[k])+"s":"🌱"+PL[k].cost}}
+/* colocar planta */
+const ray=new THREE.Raycaster(),pln=new THREE.Plane(new THREE.Vector3(0,1,0),0),v3=new THREE.Vector3();
+$("cv").addEventListener("pointerdown",e=>{if(!G||!G.run)return;const r=$("cv").getBoundingClientRect();
+ ray.setFromCamera({x:(e.clientX-r.left)/r.width*2-1,y:-((e.clientY-r.top)/r.height)*2+1},cam);if(!ray.ray.intersectPlane(pln,v3))return;
+ const c=Math.round((v3.x-X0)/CS),rr=Math.round((v3.z-Z0)/CS);if(c<0||c>=COLS||rr<0||rr>=ROWS)return;
+ const P=PL[sel],key=rr+"_"+c;
+ if(G.grid[key]){toast("Esse espaço já está ocupado.","warn");return}
+ if(G.hum<P.cost){toast("Húmus insuficiente! Colete restos orgânicos.","warn");return}
+ if(G.cd[sel]>0)return;
+ G.hum-=P.cost;G.cd[sel]=P.cd;const m=mkPlant(sel);m.position.set(cx(c),0,cz(rr));sc.add(m);
+ const p={k:sel,r:rr,c,x:cx(c),hp:P.hp,m,t:0,cd:0,fuse:1.1};G.pl.push(p);G.grid[key]=p;ui()});
+/* restos caindo */
+function spawnScrap(){const bad=Math.random()<.3,it=bad?BAD[Math.floor(Math.random()*3)]:[GOOD[Math.floor(Math.random()*GOOD.length)]];
+ const e=document.createElement("div");e.className="sc";e.textContent=it[0];e.style.left=rnd(5,88)+"%";
+ const h=ev=>{ev.stopPropagation();if(!G||!G.run)return;if(bad){G.hum=Math.max(0,G.hum-25);toast(it[0]+" "+it[1]+" −25 húmus","bad")}else{G.hum+=25;toast(it[0]+" Resto orgânico vira húmus! +25","ok")}e.remove();ui()};
+ e.addEventListener("pointerdown",h);e.onanimationend=()=>e.remove();$("fall").appendChild(e)}
+/* loop */
+let last=0;
+function loop(ts){requestAnimationFrame(loop);const dt=Math.min(.05,(ts-last)/1000||0);last=ts;
+ if(G&&G.run){step(dt)}
+ for(let i=fx.length-1;i>=0;i--){const f=fx[i];f.t+=dt;f.m.scale.setScalar(1+f.t*5);f.m.material.opacity=Math.max(0,.6-f.t*1.8);if(f.t>.35){sc.remove(f.m);fx.splice(i,1)}}
+ R.render(sc,cam)}
+function step(dt){
+ G.t+=dt;G.scrapT-=dt;if(G.scrapT<=0){spawnScrap();G.scrapT=rnd(3.6,5.2)}
+ for(const k in G.cd)G.cd[k]=Math.max(0,G.cd[k]-dt);
+ while(G.spawned<G.total&&G.plan[G.spawned].t<=G.t){const pz=G.plan[G.spawned++],r=Math.floor(Math.random()*ROWS),m=mkZombie(pz.k);const x=cx(COLS-1)+2;m.position.set(x,0,cz(r));sc.add(m);G.zs.push({r,x,hp:ZT[pz.k].hp,sp:ZT[pz.k].sp,m,ph:Math.random()*6})}
+ for(const p of G.pl.slice()){
+  if(p.k==="comp"){p.t+=dt;p.m.scale.y=1+Math.sin(p.t*3)*.03;if(p.t>9){p.t=0;G.hum+=25;p.m.scale.setScalar(1.25);ui()}else p.m.scale.x=p.m.scale.z=1}
+  else if(p.k==="feijao"){p.cd-=dt;if(p.cd<=0&&G.zs.some(z=>z.r===p.r&&z.x>p.x)){p.cd=1.4;const m=new THREE.Mesh(new THREE.SphereGeometry(.13,8,6),M(0x9ef01a));m.position.set(p.x+.5,.85,cz(p.r));sc.add(m);G.pj.push({r:p.r,x:p.x+.5,m})}}
+  else if(p.k==="tomate"){p.fuse-=dt;p.m.scale.setScalar(1+(1.1-p.fuse)*.35);if(p.fuse<=0){boom(p);kill(p)}}
+ }
+ for(let i=G.pj.length-1;i>=0;i--){const j=G.pj[i];j.x+=6*dt;j.m.position.x=j.x;const z=G.zs.find(z=>z.r===j.r&&Math.abs(z.x-j.x)<.4);
+  if(z){z.hp-=20;sc.remove(j.m);G.pj.splice(i,1)}else if(j.x>cx(COLS-1)+4){sc.remove(j.m);G.pj.splice(i,1)}}
+ for(const z of G.zs.slice()){
+  const tg=G.pl.find(p=>p.r===z.r&&z.x-p.x>0&&z.x-p.x<.75);
+  const u=z.m.userData;z.ph+=dt*6;
+  if(tg){tg.hp-=25*dt;u.la.rotation.z=u.ra.rotation.z=Math.sin(z.ph*2)*.4;if(tg.hp<=0)kill(tg)}
+  else{z.x-=z.sp*dt;u.l1.rotation.z=Math.sin(z.ph)*.5;u.l2.rotation.z=-Math.sin(z.ph)*.5;z.m.position.y=Math.abs(Math.sin(z.ph))*.05}
+  z.m.position.x=z.x;
+  if(z.hp<=0){sc.remove(z.m);G.zs.splice(G.zs.indexOf(z),1);G.kills++;ui()}
+  else if(z.x<X0-1.2){G.run=false;lose();return}
+ }
+ if(G.run&&G.kills>=G.total){G.run=false;setTimeout(triageIntro,900)}
+ if(Math.floor(G.t*2)!==Math.floor((G.t-dt)*2))ui()}
+function kill(p){sc.remove(p.m);G.pl.splice(G.pl.indexOf(p),1);delete G.grid[p.r+"_"+p.c]}
+function boom(p){G.zs.forEach(z=>{if(Math.abs(z.r-p.r)<=1&&Math.abs(z.x-p.x)<2.2)z.hp-=400});
+ const m=new THREE.Mesh(new THREE.SphereGeometry(1,12,8),M(0xff7b00,{transparent:true,opacity:.6}));m.position.set(p.x,.6,cz(p.r));sc.add(m);fx.push({m,t:0})}
+/* telas */
+function modal(h){$("modal").innerHTML=`<div class="box">${h}</div>`;$("modal").classList.add("on")}
+function menu(){modal(`<h2>🧟 Compost vs Zombies</h2><p>Os <b>zumbis do lixo</b> estão invadindo o quintal! Colete restos orgânicos (🍌🍂☕🥚), transforme em <b>húmus</b> 🌱 e plante suas defesas. Toque no canteiro para plantar.</p>
+<div class="info">🪱 Composteira: gera húmus · 🫛 Feijão: atira · 🍅 Tomate-bomba: explode · 🎃 Abóbora: muralha.<br>⚠️ Carne, plástico e óleo NÃO são composto: tocar neles custa húmus!</div>
+<p>Depois da batalha, você ajuda sobreviventes decidindo entre <b>UBS</b> e <b>UPA</b>, em parceria com o <b>GenSaúde SUS</b>.</p><button class="btn" id="go">Jogar</button>`);
+ $("go").onclick=()=>{$("modal").classList.remove("on");newGame()}}
+function lose(){modal(`<h2>💀 Os zumbis invadiram!</h2><p>Dica: invista cedo em composteiras 🪱 para gerar húmus e proteja cada fileira com um feijão 🫛.</p><button class="btn" id="re">Tentar de novo</button>`);$("re").onclick=()=>{$("modal").classList.remove("on");newGame()}}
+let cs=[],ci=0,score=0;
+function triageIntro(){const a=CASES.filter(c=>c[3]==="UBS").sort(()=>Math.random()-.5),b=CASES.filter(c=>c[3]==="UPA").sort(()=>Math.random()-.5);
+ cs=[a[0],b[0],(Math.random()<.5?a[1]:b[1])].sort(()=>Math.random()-.5);ci=0;score=0;
+ modal(`<h2>🎉 Zumbis derrotados!</h2><p>Mas há sobreviventes precisando de cuidado. Com base nas informações, decida para onde enviar cada um.</p>
+<div class="info"><b>🏥 UBS</b> (Unidade Básica de Saúde): porta de entrada do SUS. Rotina, vacinas, pré-natal, doenças crônicas e problemas leves.<br><br><b>🚑 UPA</b> (Unidade de Pronto Atendimento): funciona 24h para urgências, como dor forte no peito, falta de ar intensa, fraturas e sangramentos graves. Em emergência grave, ligue <b>192 (SAMU)</b>.</div>
+<div class="info">Em parceria com o <b>GenSaúde SUS</b>. Jogo educativo: não substitui avaliação profissional. Para uma triagem digital real, use o site do GenSaúde SUS.</div><button class="btn" id="tn">Começar triagem</button>`);$("tn").onclick=showCase}
+function showCase(){const c=cs[ci];modal(`<h2>Caso ${ci+1}/3 · ${c[0]}</h2><p>“${c[1]}”</p>${c[2].map(f=>`<div class="fact">• ${f}</div>`).join("")}<p><b>Para onde enviar?</b></p><button class="btn b2" data-a="UBS">🏥 UBS</button><button class="btn b3" data-a="UPA">🚑 UPA</button>`);
+ $("modal").querySelectorAll("[data-a]").forEach(b=>b.onclick=()=>answer(b.dataset.a))}
+function answer(a){const c=cs[ci],ok=a===c[3];if(ok)score++;
+ modal(`<h2>${ok?"✅ Acertou!":"❌ Não foi dessa vez"}</h2><p>Resposta: <b>${c[3]}</b>. ${c[4]}</p><button class="btn" id="nx">${ci<2?"Próximo caso":"Ver resultado"}</button>`);
+ $("nx").onclick=()=>{ci++;ci<3?showCase():end()}}
+function end(){modal(`<h2>${score===3?"🏅 Herói do SUS!":score===2?"👏 Muito bem!":"📚 Continue aprendendo"}</h2><p>Você acertou <b>${score}/3</b> casos.</p><div class="info">Lembrete: UBS para o cuidado do dia a dia; UPA para urgências; SAMU 192 em emergências graves. Na dúvida sobre sintomas, use a triagem do GenSaúde SUS ou procure um serviço de saúde.</div><button class="btn" id="re">Jogar de novo</button>`);$("re").onclick=()=>{$("modal").classList.remove("on");newGame()}}
+resize();menu();requestAnimationFrame(loop);
+</script></body></html>

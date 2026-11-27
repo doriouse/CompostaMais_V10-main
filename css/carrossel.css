@@ -1,0 +1,167 @@
+/* ============================================================
+   Carrossel da página inicial (estilo full-width do Mobirise)
+   Componente: js/carrossel.js
+   ============================================================ */
+.carrossel { margin: 28px 0 34px; }
+.carrossel:focus-visible { outline: 3px solid #a2c84c; outline-offset: 4px; border-radius: 26px; }
+
+.car-janela {
+    position: relative;
+    overflow: hidden;
+    height: clamp(360px, 42vw, 500px);
+    border-radius: 26px;
+    background: #173d2c;
+    box-shadow: 0 18px 48px rgba(26, 60, 37, .14);
+    isolation: isolate;
+    touch-action: pan-y;
+    user-select: none;
+    -webkit-user-select: none;
+}
+
+.car-trilho {
+    display: flex;
+    height: 100%;
+    transition: transform .7s cubic-bezier(.65, 0, .35, 1);
+    will-change: transform;
+}
+
+.car-slide { position: relative; flex: 0 0 100%; height: 100%; overflow: hidden; }
+.car-slide { background: #173d2c; }
+/* A imagem ocupa a parte direita; a esquerda fica reservada ao texto, sem cobrir o assunto da foto. */
+.car-slide img {
+    position: absolute; top: 0; bottom: 0; right: 0;
+    left: 28%; width: 72%; height: 100%;
+    object-fit: cover;
+    pointer-events: none;
+}
+
+/* Camada de cor: dá contraste ao texto sobre qualquer imagem. */
+.car-camada {
+    position: absolute; inset: 0;
+    background: linear-gradient(90deg, #173d2c 0%, #173d2c 30%, rgba(23, 61, 44, .82) 40%, rgba(23, 61, 44, .38) 52%, rgba(23, 61, 44, 0) 66%);
+}
+
+.car-legenda {
+    position: absolute;
+    left: clamp(64px, 7vw, 100px);
+    top: 50%;
+    transform: translateY(-50%);
+    max-width: 400px;
+    color: #fff;
+}
+.car-legenda .eyebrow { color: #e3f0c8; font-size: .72rem; }
+.car-legenda h3 {
+    margin: 12px 0 10px;
+    font-size: clamp(1.7rem, 3.2vw, 2.6rem);
+    line-height: 1.04;
+    letter-spacing: -.045em;
+    color: #fff;
+}
+.car-legenda p { margin: 0 0 18px; max-width: 40ch; font-size: 1.04rem; color: rgba(255, 255, 255, .9); }
+
+.carrossel .car-botao {
+    min-height: 44px;
+    padding: 11px 20px;
+    border-radius: 999px;
+    border: 0;
+    background: #d9ecad;
+    color: #23472f;
+    font-weight: 800;
+    box-shadow: none;
+}
+.carrossel .car-botao:hover { background: #edf7d5; transform: translateY(-1px); box-shadow: none; }
+
+/* Setas */
+.carrossel .car-seta {
+    position: absolute; top: 50%;
+    width: 46px; height: 46px; min-height: 0; padding: 0;
+    transform: translateY(-50%);
+    display: grid; place-items: center;
+    border-radius: 50%;
+    border: 1px solid rgba(255, 255, 255, .55);
+    background: rgba(14, 43, 27, .45);
+    backdrop-filter: blur(4px);
+    color: #fff;
+    font-size: 2rem; line-height: 1;
+    box-shadow: none;
+    z-index: 3;
+}
+.carrossel .car-seta span { display: block; margin-top: -4px; }
+.carrossel .car-seta:hover { background: rgba(14, 43, 27, .75); transform: translateY(-50%) scale(1.06); box-shadow: none; }
+.car-ant { left: 14px; }
+.car-prox { right: 14px; }
+
+/* Indicadores (barras, como no Mobirise) */
+.car-pontos {
+    position: absolute; left: 0; right: 0; bottom: 14px;
+    display: flex; justify-content: center; gap: 2px;
+    z-index: 3;
+}
+.carrossel .car-ponto {
+    width: 38px; height: 26px; min-height: 0; padding: 0;
+    border: 0; border-radius: 0; background: transparent; box-shadow: none;
+    position: relative;
+}
+.carrossel .car-ponto::before {
+    content: ""; position: absolute; left: 4px; right: 4px; top: 11px; height: 4px;
+    border-radius: 4px; background: rgba(255, 255, 255, .5);
+    transition: background .25s, height .25s, top .25s;
+}
+.carrossel .car-ponto:hover { background: transparent; transform: none; box-shadow: none; }
+.carrossel .car-ponto:hover::before { background: rgba(255, 255, 255, .85); }
+.carrossel .car-ponto.ativo::before { background: #d9ecad; height: 6px; top: 10px; }
+
+/* Pausar / retomar (acessibilidade: movimento automático deve poder parar) */
+.carrossel .car-pausa {
+    position: absolute; top: 14px; right: 14px; z-index: 3;
+    width: 38px; height: 38px; min-height: 0; padding: 0;
+    border-radius: 50%;
+    border: 1px solid rgba(255, 255, 255, .55);
+    background: rgba(14, 43, 27, .45);
+    color: #fff; font-size: .7rem; letter-spacing: -1px;
+    box-shadow: none;
+}
+.carrossel .car-pausa:hover { background: rgba(14, 43, 27, .75); transform: none; box-shadow: none; }
+
+/* Faixa de etapas: mostra o caminho completo, do resíduo ao adubo */
+.car-etapas {
+    list-style: none; margin: 14px 0 0; padding: 0;
+    display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 10px;
+}
+.carrossel .car-etapa {
+    width: 100%; min-height: 54px;
+    display: flex; align-items: center; gap: 10px;
+    padding: 9px 12px; text-align: left;
+    border-radius: 14px;
+    border: 1px solid #dbe7d5;
+    background: #fff; color: #2d603c;
+    box-shadow: none;
+}
+.carrossel .car-etapa:hover { background: #f1f7ec; transform: none; box-shadow: none; }
+.car-etapa-num {
+    flex: 0 0 auto; width: 28px; height: 28px; border-radius: 50%;
+    display: grid; place-items: center;
+    background: #e5f0de; color: #2d603c; font-size: .86rem; font-weight: 800;
+}
+.car-etapa-nome { font-size: .9rem; line-height: 1.2; font-weight: 750; }
+.carrossel .car-etapa.ativo { background: #276747; border-color: #276747; color: #fff; }
+.carrossel .car-etapa.ativo .car-etapa-num { background: #d9ecad; color: #23472f; }
+
+@media (max-width: 860px) {
+    .car-etapas { grid-template-columns: none; grid-auto-flow: column; grid-auto-columns: minmax(138px, 1fr); overflow-x: auto; padding-bottom: 6px; scrollbar-width: thin; }
+}
+
+@media (max-width: 700px) {
+    .car-janela { height: 440px; border-radius: 20px; }
+    .car-slide img { left: 0; width: 100%; }
+    .car-camada { background: linear-gradient(0deg, rgba(14, 43, 27, .94) 0%, rgba(17, 47, 30, .7) 42%, rgba(17, 47, 30, .04) 100%); }
+    .car-legenda { left: 22px; right: 22px; top: auto; bottom: 52px; transform: none; max-width: none; }
+    .car-legenda h3 { font-size: 1.85rem; }
+    .car-legenda p { font-size: .96rem; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; margin-bottom: 14px; }
+    .carrossel .car-seta { width: 38px; height: 38px; font-size: 1.6rem; top: 36%; }
+    .car-ant { left: 8px; }
+    .car-prox { right: 8px; }
+}
+
+/* Cards "Explore a plataforma": largura segue a coluna da trilha (evita sobreposição com 4 cards). */
+.feature-track .feature-card { width: auto; }

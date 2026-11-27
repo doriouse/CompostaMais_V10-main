@@ -1,0 +1,225 @@
+<!doctype html>
+<html lang="pt-BR"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Composta Maluca 3D</title>
+<style>
+:root{box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);--ink:#f4f1de;--pan:#2b3a26;--ok:#8ac926;--warn:#ffca3a;--bad:#ff595e}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+html,body{height:100%;margin:0;background:#1d2a1a;color:var(--ink);font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;overflow:hidden;-webkit-user-select:none;user-select:none}
+#app{height:100%;display:flex;flex-direction:column}
+#stage{position:relative;flex:1;min-height:0}
+#cv{width:100%;height:100%;display:block;touch-action:none}
+#hud{position:absolute;left:8px;top:8px;width:min(46vw,210px);display:grid;gap:4px;background:#0006;padding:6px 8px;border-radius:12px;font-size:11px;font-weight:700}
+.m{display:grid;grid-template-columns:54px 1fr;align-items:center;gap:6px}
+.bar{position:relative;height:9px;background:#0007;border-radius:6px;overflow:hidden}
+.bar b{position:absolute;left:0;top:0;bottom:0;border-radius:6px}
+.bar u{position:absolute;top:0;bottom:0;border:1.5px solid #fff9;border-radius:4px;box-sizing:border-box}
+#top{position:absolute;right:8px;top:8px;display:grid;gap:6px;justify-items:end}
+#top button{font-size:20px;width:42px;height:42px;border-radius:50%;border:0;background:#0007;color:#fff}
+#day{background:#0007;border-radius:12px;padding:4px 10px;font-weight:800;font-size:13px}
+#toast{position:absolute;left:8px;right:8px;bottom:8px;padding:10px 12px;border-radius:14px;font-size:14px;line-height:1.3;font-weight:600;opacity:0;transform:translateY(8px);transition:.25s;pointer-events:none;color:#101a0c}
+#toast.on{opacity:1;transform:none}
+#toast.ok{background:var(--ok)}#toast.warn{background:var(--warn)}#toast.bad{background:var(--bad);color:#fff}#toast.info{background:#cfe8ff}
+#dock{background:var(--pan);padding:8px 8px 10px;border-top:3px solid #4b6b3a}
+#ratio{font-size:12px;text-align:center;margin-bottom:6px;font-weight:700}
+#items{display:flex;gap:6px;overflow-x:auto;padding-bottom:6px}
+.it{flex:0 0 auto;width:68px;border:0;border-radius:12px;background:#3d5233;color:var(--ink);padding:6px 2px;font-size:10px;display:grid;gap:2px;justify-items:center}
+.it span{font-size:26px;line-height:1}.it small{width:64px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;text-align:center}
+.it:active{transform:scale(.93)}
+#acts{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
+#acts button{border:0;border-radius:12px;padding:10px 2px;background:#8ac926;color:#142010;font-weight:800;font-size:13px}
+#acts button:active{transform:scale(.95)}
+#modal{position:absolute;inset:0;background:#000b;display:none;align-items:center;justify-content:center;padding:14px;z-index:5}
+#modal.on{display:flex}
+.box{background:#2b3a26;border-radius:18px;padding:16px;max-width:520px;width:100%;max-height:100%;overflow:auto;border:3px solid #8ac926}
+.box h2{margin:0 0 6px;font-size:22px}.box p{margin:4px 0 10px;font-size:14px;line-height:1.35}
+.card{display:block;width:100%;text-align:left;border:0;border-radius:14px;background:#3d5233;color:var(--ink);padding:10px 12px;margin:8px 0;font-size:13px}
+.card b{font-size:16px;display:block}
+.btn{border:0;border-radius:12px;padding:10px 18px;background:#8ac926;color:#142010;font-weight:800;font-size:15px}
+.row{font-size:13px;padding:6px 0;border-bottom:1px solid #fff2;line-height:1.3}
+</style></head><body>
+<div id="app">
+ <div id="stage">
+  <canvas id="cv"></canvas>
+  <div id="hud"></div>
+  <div id="top"><div id="day">Dia 0</div><button id="bDiary" aria-label="Diário">📖</button><button id="bMenu" aria-label="Trocar composteira">🔁</button></div>
+  <div id="toast"></div>
+  <div id="modal"></div>
+ </div>
+ <div id="dock">
+  <div id="ratio"></div>
+  <div id="items"></div>
+  <div id="acts"><button id="bWater">💧 Regar</button><button id="bMix">🌀 Revirar</button><button id="bD1">⏭ +1 dia</button><button id="bD7">⏩ +7 dias</button></div>
+ </div>
+</div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+const I=[
+["casca","🍌","Cascas de frutas","good",1,0,6,0xf2c94c,{},"Ótimo! Frutas são “verdes”: ricas em nitrogênio e água."],
+["cafe","☕","Borra de café","good",1,0,3,0x5b3a29,{},"Boa! Rica em nitrogênio. Misture com marrons."],
+["grama","🌱","Grama cortada","good",1,0,5,0x6abf4b,{},"Verde rico em nitrogênio. Em excesso, compacta e cheira mal."],
+["ovo","🥚","Cascas de ovo","good",.3,.3,0,0xf5efe0,{},"Ótimo! Fornece cálcio. Triturada, decompõe mais rápido."],
+["folha","🍂","Folhas secas","good",0,1,-5,0xc97b2c,{},"Excelente “marrom”: carbono que dá estrutura e deixa o ar passar."],
+["papelao","📦","Papelão picado","good",0,1,-6,0xb08968,{},"Ótimo marrom! Pique e tire fitas e adesivos."],
+["serragem","🪵","Serragem / palha","good",0,1,-6,0xd9b382,{},"Marrom que absorve o excesso de água. Só de madeira não tratada!"],
+["jornal","📰","Jornal picado","good",0,.8,-4,0xcfcfcf,{},"Pode, em pouca quantidade. A tinta atual é à base de soja."],
+["citrico","🍊","Laranja e limão","care",1,0,6,0xff9f1c,{worm:30},"Só com moderação: muita acidez atrapalha minhocas e microrganismos."],
+["pao","🍞","Pão e massas","care",1,0,3,0xd4a373,{pest:12,odor:8},"Pouco, tudo bem. Mas mofa e atrai pragas."],
+["erva","🌿","Ervas com sementes","care",1,0,3,0x2d6a4f,{tox:6},"Cuidado! Sem calor acima de 55 °C, as sementes brotam no adubo."],
+["carne","🍖","Carne e ossos","bad",1,0,4,0xc1121f,{odor:35,pest:35},"NÃO! Apodrece, fede e atrai moscas e ratos."],
+["queijo","🧀","Laticínios","bad",1,0,4,0xffd166,{odor:30,pest:30},"NÃO! Gordura e proteína geram mau cheiro e pragas."],
+["oleo","🛢️","Óleo de cozinha","bad",0,0,8,0x777777,{odor:20,pest:15,air:-35,tox:8},"NÃO! O óleo cria uma película que sufoca a pilha (sem ar!)."],
+["fezes","💩","Fezes de cão/gato","bad",0,0,4,0x6b4f3a,{tox:15,pest:10,odor:20},"NÃO! Têm parasitas e patógenos perigosos para a saúde."],
+["plastico","🛍️","Plástico","bad",0,0,0,0x4cc9f0,{tox:12,contam:1},"NÃO! Plástico não decompõe e vira microplástico no solo."],
+["vidro","🍾","Vidro e metal","bad",0,0,0,0x9aa5b1,{tox:12,contam:1},"NÃO! Não é orgânico, não decompõe e pode ferir quem mexe."],
+["revista","📑","Papel brilhante","bad",0,.5,0,0xe5383b,{tox:6,contam:1},"NÃO! Tem plástico e tintas que contaminam o composto."]
+];
+const CFG={
+ caseira:{cap:14,heat:1,pest:1,dry:1,speed:1,air:5,t:"Caseira",e:"🪵",d:"Caixa de madeira no quintal. Aquece bem e comporta bastante, mas atrai bichos se você errar."},
+ minho:{cap:10,heat:.12,pest:.5,dry:.7,speed:1.1,air:4,t:"Minhocário",e:"🪱",d:"Caixas com minhocas. Rápido e quase sem cheiro, mas as minhocas são sensíveis (citros, carne, calor)."},
+ tumbler:{cap:16,heat:1.2,pest:.3,dry:.8,speed:1.1,air:3,t:"Giratória de mercado",e:"🛒",d:"Tambor fechado vendido em lojas. Poucas pragas e esquenta muito. Revirar é só girar!"}
+};
+const cl=(v,a=0,b=100)=>Math.max(a,Math.min(b,v));
+let DISC={};try{DISC=JSON.parse(localStorage.getItem("cm_disc")||"{}")}catch(e){}
+const save=()=>{try{localStorage.setItem("cm_disc",JSON.stringify(DISC))}catch(e){}};
+const $=id=>document.getElementById(id);
+
+/* ---------- 3D ---------- */
+const cv=$("cv"),R=new THREE.WebGLRenderer({canvas:cv,antialias:true});R.setPixelRatio(Math.min(devicePixelRatio,2));
+const sc=new THREE.Scene();sc.background=new THREE.Color(0x8fd3ff);sc.fog=new THREE.Fog(0x8fd3ff,16,36);
+const cam=new THREE.PerspectiveCamera(45,1,.1,100);
+sc.add(new THREE.HemisphereLight(0xffffff,0x6a994e,.95));
+const sun=new THREE.DirectionalLight(0xffffff,.8);sun.position.set(5,8,4);sc.add(sun);
+const M=(c,o)=>new THREE.MeshLambertMaterial(Object.assign({color:c,flatShading:true},o));
+const gnd=new THREE.Mesh(new THREE.CircleGeometry(30,32),M(0x7bc043));gnd.rotation.x=-Math.PI/2;sc.add(gnd);
+[[-6,-5],[6,-6],[-8,2],[8,1],[0,-9]].forEach(([x,z])=>{const t=new THREE.Mesh(new THREE.CylinderGeometry(.2,.28,1.4,6),M(0x8d5a2b));t.position.set(x,.7,z);const l=new THREE.Mesh(new THREE.ConeGeometry(1.2,2.6,7),M(0x2d8a3e));l.position.set(x,2.5,z);sc.add(t,l)});
+let bin,pile,face,mouth,drum,PC,spin=0,spinT=0,dispH=.05;
+const chunks=[],HUM=new THREE.Color(0x2b1d12),cg=new THREE.BoxGeometry(.3,.3,.3);
+const pool=(n,mk)=>Array.from({length:n},()=>{const m=mk();m.visible=false;sc.add(m);return m});
+const flies=pool(14,()=>new THREE.Mesh(new THREE.SphereGeometry(.07,6,4),M(0x111111)));
+const odors=pool(8,()=>new THREE.Mesh(new THREE.SphereGeometry(.26,8,6),M(0x9ad03a,{transparent:true,opacity:.4})));
+const steam=pool(8,()=>new THREE.Mesh(new THREE.SphereGeometry(.24,8,6),M(0xffffff,{transparent:true,opacity:.4})));
+const worms=pool(6,()=>new THREE.Mesh(new THREE.CylinderGeometry(.04,.04,.4,5),M(0xff8fa3)));
+function build(t){
+ if(bin)sc.remove(bin);bin=new THREE.Group();sc.add(bin);drum=null;
+ const box=(w,h,d,c,x,y,z,o,g)=>{const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),M(c,o));m.position.set(x,y,z);(g||bin).add(m);return m};
+ let fy,fz;
+ if(t==="caseira"){PC={w:2.9,d:2.9,base:.15,max:1.4};box(3.2,.15,3.2,0x7a5230,0,.08,0);box(3.2,1.6,.15,0xa9743f,0,.9,1.52);box(3.2,1.6,.15,0xa9743f,0,.9,-1.52);box(.15,1.6,3.2,0x96642f,1.52,.9,0);box(.15,1.6,3.2,0x96642f,-1.52,.9,0);fy=.9;fz=1.62}
+ else if(t==="minho"){PC={w:2.9,d:2.9,base:.15,max:.9,};box(3.2,.15,3.2,0x1d6f65,0,.08,0);box(3.2,1.15,.15,0x2a9d8f,0,.65,1.52);box(3.2,1.15,.15,0x2a9d8f,0,.65,-1.52);box(.15,1.15,3.2,0x2a9d8f,1.52,.65,0);box(.15,1.15,3.2,0x2a9d8f,-1.52,.65,0);box(3.4,.12,3.4,0x1d6f65,0,1.28,0);fy=.65;fz=1.62}
+ else{PC={w:3,d:2,base:.45,max:.85};drum=new THREE.Group();drum.position.y=1.8;bin.add(drum);const c=new THREE.Mesh(new THREE.CylinderGeometry(1.5,1.5,3.3,14),M(0x4895ef,{transparent:true,opacity:.4}));c.rotation.z=Math.PI/2;drum.add(c);box(3.4,.18,.35,0xffd23f,0,1.5,0,null,drum);box(.15,3,3,0x1d3557,0,0,0,{transparent:true,opacity:0},drum);box(.2,.3,.3,0x1d3557,1.7,0,0,null,drum);box(.2,.3,.3,0x1d3557,-1.7,0,0,null,drum);box(.25,1.6,.25,0x555555,1.6,.8,0);box(.25,1.6,.25,0x555555,-1.6,.8,0);fy=1.8;fz=1.58}
+ pile=new THREE.Mesh(new THREE.BoxGeometry(1,1,1),M(0x8a6a3a));bin.add(pile);
+ face=new THREE.Group();[-.35,.35].forEach(x=>{const e=new THREE.Mesh(new THREE.SphereGeometry(.17,12,8),M(0xffffff));e.position.set(x,.2,0);const p=new THREE.Mesh(new THREE.SphereGeometry(.08,8,6),M(0x111111));p.position.set(x,.2,.13);face.add(e,p)});
+ mouth=new THREE.Mesh(new THREE.TorusGeometry(.2,.045,6,12,Math.PI),M(0x111111));mouth.position.set(0,0,.05);face.add(mouth);face.position.set(0,fy,fz);bin.add(face);
+ chunks.splice(0).forEach(c=>sc.remove(c.m));dispH=.05;
+}
+function chunk(c,keep){
+ const m=new THREE.Mesh(cg,M(c));m.position.set((Math.random()-.5)*(PC.w-.5),6,(Math.random()-.5)*(PC.d-.5));m.rotation.y=Math.random()*3;sc.add(m);
+ chunks.push({m,c0:new THREE.Color(c),keep,fall:true});
+ if(chunks.length>36){const i=chunks.findIndex(x=>!x.keep);if(i>=0){sc.remove(chunks[i].m);chunks.splice(i,1)}}
+}
+/* camera orbit */
+let th=.5,ph=1.05,rad=9.5,drag=null;
+cv.addEventListener("pointerdown",e=>{drag=[e.clientX,e.clientY];cv.setPointerCapture(e.pointerId)});
+cv.addEventListener("pointermove",e=>{if(!drag)return;th-=(e.clientX-drag[0])*.008;ph=cl(ph-(e.clientY-drag[1])*.006,.4,1.4);drag=[e.clientX,e.clientY]});
+cv.addEventListener("pointerup",()=>drag=null);
+cv.addEventListener("wheel",e=>{rad=cl(rad+e.deltaY*.01,6,14)},{passive:true});
+function resize(){const s=$("stage");R.setSize(s.clientWidth,s.clientHeight,false);cam.aspect=s.clientWidth/s.clientHeight;cam.updateProjectionMatrix()}
+addEventListener("resize",resize);
+
+/* ---------- jogo ---------- */
+let S,type;
+const units=()=>S.g+S.b+S.nc*.5;
+function start(t){type=t;S={g:0,b:0,w:50,t:25,odor:0,pest:0,air:60,prog:0,day:0,tox:0,pen:0,worm:t==="minho"?60:0,nc:0,done:false,tried:{}};build(t);ui();toast("Jogue itens na composteira e veja o que acontece. Descubra o que pode e o que não pode! 🌍","info")}
+let tt;function toast(m,k){const e=$("toast");e.textContent=m;e.className="on "+k;clearTimeout(tt);tt=setTimeout(()=>e.className="",4800)}
+function put(it){
+ if(S.done)return;const[id,e,n,v,g,b,w,c,fx,msg]=it,cfg=CFG[type],u=Math.max(g+b,.5);
+ if(units()+u>cfg.cap){toast("Cheia! Revire e espere decompor um pouco 🌀","warn");return}
+ S.g+=g;S.b+=b;S.w=cl(S.w+w);S.odor=cl(S.odor+(fx.odor||0));S.pest=cl(S.pest+(fx.pest||0)*cfg.pest);S.air=cl(S.air+(fx.air||0));
+ if(!(id==="erva"&&S.t>=55))S.tox+=fx.tox||0;S.worm=cl(S.worm-(fx.worm||0));if(fx.contam)S.nc++;
+ DISC[id]=v;save();chunk(c,!!fx.contam);
+ toast(e+" "+n+": "+msg,v==="good"?"ok":v==="care"?"warn":"bad");ui();
+}
+function hint(r){
+ if(S.t>65)return["🔥 Quente demais! Revire para esfriar e arejar.","warn"];
+ if(S.w>70)return["💦 Encharcada! Adicione marrons secos e revire.","warn"];
+ if(S.w<35)return["🏜️ Seca demais! Os microrganismos precisam de água. Regue.","warn"];
+ if(S.g>0&&r<1.2)return["Verdes demais! Falta carbono: ponha folhas secas ou papelão.","warn"];
+ if(r>4)return["Marrons demais: falta nitrogênio. Ponha restos de frutas ou borra de café.","warn"];
+ if(S.air<30)return["Pouco oxigênio! Sem ar, bactérias que fedem tomam conta. Revire 🌀","warn"];
+ if(type==="minho"&&S.worm<=0)return["🪱 As minhocas morreram! Evite citros, calor e encharcamento.","bad"];
+ if(S.odor>50)return["🤢 Cheiro ruim: sinal de falta de ar ou excesso de verdes.","bad"];
+ if(S.pest>50)return["🪰 Pragas! Carnes, laticínios e mau cheiro atraem moscas e ratos.","bad"];
+ return["✅ Tudo certo! Os microrganismos estão trabalhando bem.","ok"];
+}
+function day(q){
+ if(S.done)return;const c=CFG[type];S.day++;
+ const r=S.b/Math.max(S.g,.2),u=units();
+ let f=((r>=1.3&&r<=3.6)?1:.35)*((S.w>=40&&S.w<=65)?1:.4)*(S.air>=35?1:.5)*(S.t>65?.3:1);if(u<2.5)f*=.3;
+ const act=Math.min(1,u/4);S.t+=((25+(f>.6?34*c.heat*act:5*act))-S.t)*.45;
+ S.prog=Math.min(100,S.prog+4.2*f*c.speed*(S.t>38?1.25:1)*(type==="minho"&&S.worm>30?1.3:1));
+ const k=.03*f;S.g*=1-k;S.b*=1-k;
+ S.w=cl(S.w-3*c.dry-(S.t>45?2:0));S.air=cl(S.air-c.air-(S.w>70?4:0));
+ const ot=(S.g>0&&r<1.2?30:0)+(S.w>70?30:0)+(S.air<25?35:0);S.odor=cl(S.odor*.75+ot*.3);
+ S.pest=cl(S.pest+(S.odor>40?9*c.pest:0)-(S.odor<20?2:0)-(S.t>55?6:0));
+ if(type==="minho")S.worm=cl(S.worm+(S.w>=40&&S.w<=75&&S.odor<40&&S.t<35?4:-8));
+ if(S.odor>60||S.pest>60)S.pen+=1.5;
+ if(!q){const h=hint(r);toast(h[0],h[1])}
+ ui();if(S.prog>=100)finish();
+}
+function water(){if(S.done)return;S.w=cl(S.w+15);toast(S.w>70?"💦 Exagerou! Encharcou e o ar não passa.":"💧 Regou! A umidade ideal é parecida com uma esponja torcida.",S.w>70?"warn":"info");ui()}
+function mix(){if(S.done)return;S.air=cl(S.air+45);S.odor*=.6;S.t=Math.max(25,S.t-4);S.w=cl(S.w-2);spinT+=Math.PI*2;
+ chunks.forEach(c=>{c.m.position.x=(Math.random()-.5)*(PC.w-.5);c.m.position.z=(Math.random()-.5)*(PC.d-.5);c.fall=true;c.m.position.y+=1.2});
+ toast("🌀 Revirou! Entrou oxigênio e o calor se distribuiu.","info");ui()}
+function finish(){
+ S.done=true;const q=Math.round(cl(100-S.tox-S.pen)),st=q>=85?3:q>=60?2:1;
+ const bad=Object.keys(S.tried).filter(k=>S.tried[k]==="bad").map(k=>I.find(i=>i[0]===k)).filter(Boolean);
+ $("modal").innerHTML=`<div class="box"><h2>🏆 Húmus pronto!</h2><p style="font-size:30px;margin:0">${"⭐".repeat(st)}${"☆".repeat(3-st)}</p><p>Qualidade do adubo: <b>${q}%</b> em ${S.day} dias.</p><p>${bad.length?"Erros que você testou: "+bad.map(b=>b[1]+" "+b[2]).join(", ")+". Eles prejudicam o adubo!":"Nenhum item proibido! Você é um mestre da compostagem 🌱"}</p><p>Descobertas no diário: ${Object.keys(DISC).length}/${I.length}</p><button class="btn" onclick="menu()">Jogar de novo</button></div>`;
+ $("modal").classList.add("on");
+}
+function menu(){
+ $("modal").innerHTML=`<div class="box"><h2>🌍 Composta Maluca</h2><p>Escolha sua composteira. Teste itens, observe o que acontece e aprenda o que pode e não pode entrar.</p>${Object.keys(CFG).map(k=>`<button class="card" data-t="${k}"><b>${CFG[k].e} ${CFG[k].t}</b>${CFG[k].d}</button>`).join("")}</div>`;
+ $("modal").classList.add("on");
+ $("modal").querySelectorAll("[data-t]").forEach(b=>b.onclick=()=>{start(b.dataset.t);$("modal").classList.remove("on")});
+}
+function diary(){
+ const ic={good:"✅",care:"⚠️",bad:"❌"};
+ $("modal").innerHTML=`<div class="box"><h2>📖 Diário (${Object.keys(DISC).length}/${I.length})</h2>${I.map(i=>`<div class="row">${DISC[i[0]]?`${ic[DISC[i[0]]]} ${i[1]} <b>${i[2]}</b><br>${i[9]}`:`❓ ${i[1]} ??? ainda não testado`}</div>`).join("")}<p></p><button class="btn" onclick="$('modal').classList.remove('on')">Fechar</button></div>`;
+ $("modal").classList.add("on");
+}
+/* ---------- UI ---------- */
+const itemsEl=$("items");I.forEach((it,i)=>{const b=document.createElement("button");b.className="it";b.innerHTML=`<span>${it[1]}</span><small>${it[2]}</small>`;b.onclick=()=>put(I[i]);itemsEl.appendChild(b)});
+function meter(l,v,ideal,bad){
+ v=cl(v);const ok=ideal?(v>=ideal[0]&&v<=ideal[1]):null;
+ const col=bad?`hsl(${120-v*1.2},75%,50%)`:ideal?(ok?"#8ac926":"#ffca3a"):"#4cc9f0";
+ return`<div class="m"><span>${l}</span><i class="bar"><b style="width:${v}%;background:${col}"></b>${ideal?`<u style="left:${ideal[0]}%;width:${ideal[1]-ideal[0]}%"></u>`:""}</i></div>`}
+function ui(){
+ $("hud").innerHTML=meter("💧 Umid.",S.w,[40,65])+meter("🌡️ "+Math.round(S.t)+"°",(S.t-20)/55*100,[36,82])+meter("💨 Ar",S.air,[35,100])+meter("🤢 Cheiro",S.odor,0,1)+meter("🪰 Pragas",S.pest,0,1)+meter("🌱 Pronto",S.prog);
+ $("day").textContent="Dia "+S.day+" · "+CFG[type].e;
+ $("ratio").textContent=`🟤 Marrons ${S.b.toFixed(1)}  :  🟢 Verdes ${S.g.toFixed(1)}   (ideal ≈ 2 : 1)`;
+}
+$("bWater").onclick=water;$("bMix").onclick=mix;$("bD1").onclick=()=>day();
+$("bD7").onclick=()=>{for(let i=0;i<7&&!S.done;i++)day(i<6)};
+$("bDiary").onclick=diary;$("bMenu").onclick=menu;
+
+/* ---------- loop ---------- */
+function loop(ts){
+ requestAnimationFrame(loop);const t=ts/1000;
+ cam.position.set(rad*Math.sin(ph)*Math.sin(th),rad*Math.cos(ph)+1,rad*Math.sin(ph)*Math.cos(th));cam.lookAt(0,1.1,0);
+ const cfg=CFG[type],tgt=.05+Math.min(1,units()/cfg.cap)*PC.max;dispH+=(tgt-dispH)*.1;
+ pile.scale.set(PC.w,dispH,PC.d);pile.position.y=PC.base+dispH/2;
+ const gr=S.g/((S.g+S.b)||1);pile.material.color.set(0x8a6a3a).lerp(new THREE.Color(0x5a8f3a),gr*.6).lerp(HUM,S.prog/100*.9);
+ const top=PC.base+dispH+.1;
+ chunks.forEach(c=>{if(c.fall){c.m.position.y-=.18;if(c.m.position.y<=top){c.m.position.y=top;c.fall=false}}else c.m.position.y=top;
+  const s=c.keep?1:Math.max(.4,1-S.prog/120);c.m.scale.setScalar(s);if(!c.keep)c.m.material.color.copy(c.c0).lerp(HUM,S.prog/100)});
+ if(drum){spin+=(spinT-spin)*.08;drum.rotation.x=spin}
+ const bad=S.odor>50||S.pest>50||S.t>68,mid=S.odor>25||S.pest>25;
+ mouth.rotation.z=bad?0:Math.PI;mouth.scale.y=mid&&!bad?.35:1;mouth.position.y=bad?-.12:.02;
+ face.position.y+=(Math.sin(t*3)*.01);
+ const fc=Math.min(14,Math.floor(S.pest/7));flies.forEach((f,i)=>{f.visible=i<fc;if(f.visible){const a=t*(1.5+i*.15)+i;f.position.set(Math.cos(a)*(1.6+i*.05),2+Math.sin(t*3+i)*.4+(i%3)*.3,Math.sin(a)*(1.6+i*.05))}});
+ odors.forEach((o,i)=>{const on=S.odor>20;o.visible=on;if(on){const l=((t*.5+i/8)%1);o.position.set(Math.sin(i*2)*.9,top+l*2.2,Math.cos(i*3)*.9);o.material.opacity=(1-l)*Math.min(.6,S.odor/150)}});
+ steam.forEach((o,i)=>{const on=S.t>45;o.visible=on;if(on){const l=((t*.6+i/8)%1);o.position.set(Math.sin(i*5)*.8,top+l*2.2,Math.cos(i*4)*.8);o.material.opacity=(1-l)*.5}});
+ worms.forEach((w,i)=>{const on=type==="minho"&&S.worm>20;w.visible=on;if(on){w.position.set(Math.sin(i*2.1)*1,top-.05,Math.cos(i*1.7)*1);w.rotation.z=Math.PI/2+Math.sin(t*4+i)*.5;w.rotation.y=i}});
+ R.render(sc,cam);
+}
+resize();start("caseira");menu();requestAnimationFrame(loop);
+</script></body></html>

@@ -1,0 +1,542 @@
+/* V11 — Leitor flutuante, janela legal, trilhas de conquistas, quiz com imagens e selos. */
+
+/* ---------- Leitor de página: botão redondo no canto ---------- */
+.leitor {
+    position: fixed;
+    right: max(16px, env(safe-area-inset-right, 0px));
+    bottom: max(16px, env(safe-area-inset-bottom, 0px));
+    z-index: 150;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 10px;
+}
+
+.leitor-botoes {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+
+.leitor-principal {
+    width: 62px;
+    height: 62px;
+    border-radius: 50%;
+    border: 0;
+    padding: 0;
+    display: grid;
+    place-items: center;
+    background: #2f6d33;
+    color: #fff;
+    font-size: 1.55rem;
+    line-height: 1;
+    box-shadow: 0 10px 26px #1d3d1f59;
+    cursor: pointer;
+    transition: transform .2s, background .2s;
+}
+
+.leitor-principal:hover { transform: scale(1.06); background: #367a3a; }
+.leitor-principal.tocando { background: #b8651b; }
+.leitor-principal.tocando:hover { background: #cc7424; }
+
+.leitor-principal:focus-visible,
+.leitor-parar:focus-visible,
+.leitor-menu button:focus-visible {
+    outline: 4px solid #f4d35e;
+    outline-offset: 3px;
+}
+
+.leitor-parar {
+    width: 46px;
+    height: 46px;
+    border-radius: 50%;
+    border: 1px solid #cfdcc8;
+    padding: 0;
+    background: #fff;
+    color: #264b33;
+    font-size: 1.05rem;
+    box-shadow: 0 6px 16px #1d3d1f33;
+    cursor: pointer;
+}
+
+.leitor-parar[hidden] { display: none; }
+
+.leitor-menu {
+    min-width: 228px;
+    padding: 14px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    background: #fff;
+    border: 1px solid #d9e6d2;
+    border-radius: 18px;
+    box-shadow: 0 16px 40px #0f260f40;
+}
+
+.leitor-menu[hidden] { display: none; }
+
+.leitor-menu-titulo {
+    margin: 0 0 2px;
+    font-size: .82rem;
+    font-weight: 800;
+    letter-spacing: .04em;
+    color: #4d7650;
+    text-transform: uppercase;
+}
+
+.leitor-menu button {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    width: 100%;
+    padding: 10px 12px;
+    border-radius: 12px;
+    border: 1px solid #cfe0c6;
+    background: #f7fbf3;
+    color: #264b33;
+    font: inherit;
+    font-weight: 700;
+    text-align: left;
+    cursor: pointer;
+}
+
+.leitor-menu button:hover { background: #e6f3dd; }
+
+.bandeira svg {
+    display: block;
+    width: 34px;
+    height: 23px;
+    border-radius: 4px;
+    box-shadow: 0 0 0 1px #0002;
+}
+
+.leitor-dica {
+    max-width: 260px;
+    padding: 10px 14px;
+    border-radius: 14px;
+    background: #20372a;
+    color: #fff;
+    font-size: .92rem;
+    line-height: 1.4;
+    box-shadow: 0 10px 24px #0f260f40;
+}
+
+.leitor-dica[hidden] { display: none; }
+
+@media (max-width: 600px) {
+    .leitor { right: 12px; bottom: 12px; }
+    .leitor-principal { width: 58px; height: 58px; }
+}
+
+/* ---------- Janela de Termos e Política (abre sobre a página) ---------- */
+body.com-janela { overflow: hidden; }
+
+.modal-legal-fundo {
+    position: fixed;
+    inset: 0;
+    z-index: 300;
+    display: grid;
+    place-items: center;
+    padding: 18px;
+    background: #10210f8c;
+}
+
+.modal-legal {
+    width: min(820px, 100%);
+    max-height: calc(100vh - 36px);
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    background: var(--cd, #fff);
+    color: var(--tx, #20372a);
+    border-radius: 22px;
+    box-shadow: 0 30px 80px #0006;
+}
+
+.modal-legal-topo {
+    position: sticky;
+    top: 0;
+    z-index: 1;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 10px 12px 10px 22px;
+    background: var(--cd, #fff);
+    border-bottom: 1px solid #e2e9df;
+}
+
+.modal-legal-titulo {
+    font-weight: 800;
+    color: #264b33;
+}
+
+.modal-legal-fechar {
+    width: 44px;
+    height: 44px;
+    flex: 0 0 auto;
+    display: grid;
+    place-items: center;
+    padding: 0;
+    border-radius: 50%;
+    border: 1px solid #cfdcc8;
+    background: #f3f8ee;
+    color: #264b33;
+    font-size: 1.7rem;
+    line-height: 1;
+    cursor: pointer;
+}
+
+.modal-legal-fechar:hover { background: #e4f1da; }
+.modal-legal-fechar:focus-visible { outline: 4px solid #f4d35e; outline-offset: 2px; }
+
+.modal-legal-corpo {
+    overflow: auto;
+    padding: 6px 26px 30px;
+    -webkit-overflow-scrolling: touch;
+}
+
+.modal-legal-corpo .legal { max-width: none; }
+
+@media (max-width: 600px) {
+    .modal-legal-fundo { padding: 8px; }
+    .modal-legal { max-height: calc(100vh - 16px); border-radius: 18px; }
+    .modal-legal-corpo { padding: 4px 18px 24px; }
+}
+
+/* ---------- Quiz: cartões com imagem, selo verde e transparência ---------- */
+.quiz-decks { align-items: stretch; }
+
+.quiz-deck {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    padding: 0;
+    overflow: hidden;
+    text-align: left;
+    transition: opacity .3s, transform .2s, box-shadow .2s;
+}
+
+.quiz-deck:hover { transform: translateY(-3px); }
+
+.quiz-deck .deck-capa {
+    position: relative;
+    display: block;
+    height: 138px;
+    background: #eef5e8;
+}
+
+.quiz-deck .deck-capa img {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+
+.quiz-deck .deck-corpo {
+    display: block;
+    padding: 16px 18px 18px;
+}
+
+.quiz-deck .deck-progress { display: block; }
+
+/* Ainda não conquistado: meio transparente, para mostrar o caminho que falta. */
+.quiz-deck.pendente { opacity: .5; }
+.quiz-deck.pendente:hover,
+.quiz-deck.pendente:focus-visible { opacity: .85; }
+
+.quiz-deck.conquistado {
+    border-color: #7cb96f;
+    box-shadow: 0 12px 28px #3f8f3a2e;
+}
+
+/* Selo verde de acerto, sobre a imagem. */
+.deck-selo,
+.aula-selo,
+.conq-selo {
+    display: grid;
+    place-items: center;
+    width: 38px;
+    height: 38px;
+    border-radius: 50%;
+    background: #2f8a3b;
+    color: #fff;
+    font-size: 1.1rem;
+    font-weight: 900;
+    line-height: 1;
+    box-shadow: 0 4px 12px #0f260f55, 0 0 0 3px #fff;
+}
+
+.deck-selo {
+    position: absolute;
+    top: 10px;
+    right: 10px;
+}
+
+.quiz-capa {
+    position: relative;
+    height: 210px;
+    margin: 6px 0 14px;
+    overflow: hidden;
+    border-radius: 18px;
+    background: #eef5e8;
+}
+
+.quiz-capa img {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    object-position: 50% 28%;
+}
+
+.quiz-capa span {
+    position: absolute;
+    left: 14px;
+    bottom: 12px;
+    padding: 7px 13px;
+    border-radius: 999px;
+    background: #ffffffea;
+    color: #264b33;
+    font-size: .92rem;
+    font-weight: 800;
+}
+
+/* ---------- Guia: cartões de aula com o mesmo visual de conquista ---------- */
+.aula-card { position: relative; }
+
+.aula-card .aula-capa {
+    position: relative;
+    display: block;
+}
+
+.aula-card.pendente { opacity: .5; }
+.aula-card.pendente:hover,
+.aula-card.pendente:focus-visible { opacity: .85; }
+
+.aula-card.concluida { border-color: #7cb96f; }
+
+.aula-selo {
+    position: absolute;
+    top: 10px;
+    right: 10px;
+}
+
+/* ---------- Trilhas de conquistas (certificados e aulas) ---------- */
+.conquistas { margin: 22px 0 26px; }
+
+.conq-cabeca {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 10px 16px;
+}
+
+.conq-cabeca h2 { margin: 4px 0 0; }
+
+.conq-contagem {
+    padding: 8px 14px;
+    border-radius: 999px;
+    background: #e8f7dc;
+    border: 1px solid #b7d9a7;
+    color: #2b5a2f;
+    font-size: .95rem;
+    white-space: nowrap;
+}
+
+.conq-trilha {
+    display: flex;
+    align-items: flex-start;
+    gap: 0;
+    margin: 20px 0 0;
+    padding: 6px 4px 14px;
+    list-style: none;
+    overflow-x: auto;
+    scrollbar-width: thin;
+}
+
+.conq-estacao {
+    position: relative;
+    flex: 1 0 150px;
+    display: flex;
+    justify-content: center;
+    min-width: 0;
+}
+
+/* Trecho que liga uma estação à seguinte. Fica verde quando a estação já foi conquistada. */
+.conq-estacao:not(:last-child)::after {
+    content: "";
+    position: absolute;
+    top: 46px;
+    left: calc(50% + 52px);
+    right: calc(-50% + 52px);
+    border-top: 4px dotted #b9cfb0;
+}
+
+.conq-estacao.feito:not(:last-child)::after {
+    border-top: 5px solid #3f8f3a;
+}
+
+.conq-botao {
+    position: relative;
+    z-index: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 8px;
+    width: 100%;
+    padding: 0 6px;
+    border: 0;
+    background: none;
+    font: inherit;
+    text-align: center;
+    color: inherit;
+}
+
+button.conq-botao { cursor: pointer; }
+button.conq-botao:focus-visible { outline: 3px solid #f4d35e; outline-offset: 6px; border-radius: 12px; }
+
+.conq-medalha {
+    position: relative;
+    width: 92px;
+    height: 92px;
+    border-radius: 50%;
+    overflow: hidden;
+    background: #eef5e8;
+    border: 4px solid #fff;
+    box-shadow: 0 8px 20px #1b3b1c24;
+}
+
+.conq-medalha img {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+
+.conq-estacao.feito .conq-medalha { border-color: #cdebc2; }
+
+.conq-selo {
+    position: absolute;
+    top: 0;
+    right: calc(50% - 40px);
+    width: 30px;
+    height: 30px;
+    font-size: .95rem;
+}
+
+.conq-estacao.pendente { opacity: .5; }
+.conq-estacao.pendente .conq-medalha img { filter: saturate(.3); }
+
+.conq-texto {
+    display: grid;
+    gap: 3px;
+    max-width: 170px;
+}
+
+.conq-texto strong {
+    color: #264b33;
+    font-size: .98rem;
+    line-height: 1.25;
+}
+
+.conq-texto small {
+    color: #5f6f62;
+    font-size: .84rem;
+    line-height: 1.35;
+}
+
+/* ---------- Mídias locais que não existem neste navegador ---------- */
+.midia-falta {
+    display: grid;
+    place-items: center;
+    min-height: 80px;
+    padding: 10px;
+    border-radius: 12px;
+    background: #f1f5ee;
+    color: #6b796d;
+    font-size: .85rem;
+    text-align: center;
+}
+
+.avatar-letra.midia-falta {
+    min-height: 0;
+    background: none;
+    color: #fff;
+    font-size: 4rem;
+    font-weight: 800;
+}
+
+.dia-mini-sem.midia-falta { min-height: 0; background: none; }
+
+@media (max-width: 600px) {
+    .conq-estacao { flex-basis: 128px; }
+    .conq-medalha { width: 78px; height: 78px; }
+    .conq-estacao:not(:last-child)::after { top: 40px; left: calc(50% + 44px); right: calc(-50% + 44px); }
+    .conq-texto { max-width: 124px; }
+    .quiz-deck .deck-capa { height: 120px; }
+    .quiz-capa { height: 150px; }
+}
+
+/* Respeita quem pede menos animação. */
+.sem-animacoes .quiz-deck,
+.sem-animacoes .leitor-principal { transition: none; }
+
+/* Espaço no fim da página para o botão do leitor não cobrir o conteúdo no celular. */
+@media (max-width: 600px) {
+    #app { padding-bottom: 96px; }
+}
+
+/* ---------- Círculo da conta na barra de navegação ---------- */
+nav .account-nav {
+    margin-left: auto;
+    flex: 0 0 auto !important;
+    width: 42px;
+    height: 42px;
+    min-height: 42px !important;
+    padding: 0 !important;
+    border-radius: 50% !important;
+    border: 2px solid #f4ffe9 !important;
+    background: #f4ffe9 !important;
+    overflow: hidden;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    transition: transform .15s ease, box-shadow .15s ease;
+}
+
+nav .account-nav:hover,
+nav .account-nav[aria-current=page] {
+    background: #f4ffe9 !important;
+    box-shadow: 0 0 0 3px #a9ff8b;
+}
+
+nav .account-nav:hover { transform: scale(1.06); }
+
+nav .account-nav:focus-visible {
+    outline: 3px solid #fff;
+    outline-offset: 2px;
+}
+
+.nav-avatar-img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+    border-radius: 50%;
+}
+
+.nav-avatar-letra {
+    color: #315b2a;
+    font-weight: 800;
+    font-size: 1.15rem;
+    line-height: 1;
+}
+
+.sem-animacoes nav .account-nav { transition: none; }
+
+@media (max-width: 620px) {
+    nav .account-nav { width: 38px; height: 38px; min-height: 38px !important; }
+}
